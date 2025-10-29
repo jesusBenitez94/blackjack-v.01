@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blackjack (21)</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@400;700&family=Lato:wght@400;700&display=swap" rel="stylesheet">
+    
+    <style>
+        /* --- Configuración General --- */
+        :root {
+            --color-paño: #084c2e; /* Verde del paño */
+            --color-carta: #fdfaf2; /* Crema de la carta */
+            --color-borde: #ccc;
+            --color-palo-negro: #333;
+            --color-palo-rojo: #b22222;
+            --font-principal: 'Merriweather', serif;
+            --font-secundaria: 'Lato', sans-serif;
+        }
+
+        body {
+            margin: 0;
+            font-family: var(--font-secundaria);
+            background-color: #1a1a1a;
+            color: #fff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        /* --- Contenedor Principal --- */
+        .game-container {
+            width: 100%;
+            max-width: 800px;
+            background-color: var(--color-paño);
+            border: 10px solid #3a1e04; /* Borde de madera */
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            text-align: center;
+        }
+
+        h1, h2 {
+            font-family: var(--font-principal);
+            color: #f0e68c; /* Amarillo claro */
+            margin: 10px 0;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.7);
+        }
+        h2 {
+            font-size: 1.2rem;
+            color: #fff;
+        }
+        
+        /* --- Área de Puntos --- */
+        .score {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: #fff;
+            background-color: rgba(0, 0, 0, 0.3);
+            padding: 2px 10px;
+            border-radius: 5px;
+        }
+
+        /* --- Área de Cartas --- */
+        .hand {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-wrap: wrap; /* Para manos largas */
+            min-height: 150px;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        /* --- Estilo de Cartas (Estándar 52) --- */
+        .card {
+            width: 80px;
+            height: 120px;
+            background-color: var(--color-carta);
+            border: 1px solid var(--color-borde);
+            border-radius: 8px;
+            box-shadow: 3px 3px 8px rgba(0, 0, 0, 0.3);
+            padding: 8px;
+            box-sizing: border-box;
+            font-size: 24px;
+            font-weight: 700;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            color: var(--color-palo-negro);
+        }
+
+        .card .palo-icon {
+            font-size: 32px;
+            text-align: center;
+            line-height: 1;
+        }
+        
+        .card .valor-top {
+            text-align: left;
+        }
+        .card .valor-bottom {
+            text-align: right;
+            transform: rotate(180deg);
+        }
+
+        /* Colores de Palos */
+        .card.corazon, .card.diamante {
+            color: var(--color-palo-rojo);
+        }
+        .card.espada, .card.trebol {
+            color: var(--color-palo-negro);
+        }
+
+        .card-back {
+            background-color: #a02a2a;
+            background-image: linear-gradient(135deg, #b22222 25%, transparent 25%), 
+                              linear-gradient(225deg, #b22222 25%, transparent 25%),
+                              linear-gradient(45deg, #b22222 25%, transparent 25%),
+                              linear-gradient(315deg, #b22222 25%, #a02a2a 25%);
+            background-position: 10px 0, 10px 0, 0 0, 0 0;
+            background-size: 20px 20px;
+            background-repeat: repeat;
+        }
+
+        /* --- Botones de Acción --- */
+        #action-buttons {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            padding: 12px 25px;
+            font-family: var(--font-principal);
+            font-weight: 700;
+            font-size: 16px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            color: #333;
+        }
+        
+        .btn:disabled {
+            background-color: #999;
+            cursor: not-allowed;
+            opacity: 0.7;
+        }
+
+        #btn-pedir { background-color: #28a745; color: white; }
+        #btn-quedarse { background-color: #dc3545; color: white; }
+        #btn-nuevo { background-color: #f0e68c; color: #333; }
+        
+        #btn-pedir:hover:not(:disabled) { background-color: #218838; }
+        #btn-quedarse:hover:not(:disabled) { background-color: #c82333; }
+        #btn-nuevo:hover:not(:disabled) { background-color: #fffacd; }
+
+        /* --- Mensaje de Estado --- */
+        #game-status {
+            margin-top: 20px;
+            font-size: 1.8rem;
+            font-family: var(--font-principal);
+            color: #ffc107; /* Amarillo oro */
+            min-height: 40px;
+        }
+        
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>Blackjack (21)</h1>
+
+        <h2>
+            Mano del Dealer: 
+            <span id="dealer-score" class="score">0</span>
+        </h2>
+        <div id="dealer-cards" class="hand">
+            </div>
+
+        <div id="game-status">¡Bienvenido!</div>
+
+        <h2>
+            Tu Mano: 
+            <span id="player-score" class="score">0</span>
+        </h2>
+        <div id="player-cards" class="hand">
+            </div>
+
+        <div id="action-buttons">
+            <button class="btn" id="btn-pedir">Pedir (Hit)</button>
+            <button class="btn" id="btn-quedarse">Quedarse (Stand)</button>
+            <button class="btn" id="btn-nuevo">Nuevo Juego</button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- 1. CONSTANTES Y VARIABLES DE ESTADO ---
+            
+            // Palos: ♥ (corazon), ♦ (diamante), ♠ (espada), ♣ (trebol)
+            const PALOS = ['♥', '♦', '♠', '♣'];
+            const VALORES = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
+            
+            // Elementos del DOM
+            const dealerScoreEl = document.getElementById('dealer-score');
+            const playerScoreEl = document.getElementById('player-score');
+            const dealerCardsEl = document.getElementById('dealer-cards');
+            const playerCardsEl = document.getElementById('player-cards');
+            const gameStatusEl = document.getElementById('game-status');
+            const btnPedir = document.getElementById('btn-pedir');
+            const btnQuedarse = document.getElementById('btn-quedarse');
+            const btnNuevo = document.getElementById('btn-nuevo');
+
+            // Variables del juego
+            let mazo = [];
+            let manoJugador = [];
+            let manoDealer = [];
+            let juegoTerminado = false;
+
+            // --- 2. FUNCIONES PRINCIPALES DEL JUEGO ---
+
+            /**
+             * Crea un mazo de 52 cartas
+             */
+            function crearMazo() {
+                mazo = [];
+                for (const palo of PALOS) {
+                    for (const valor of VALORES) {
+                        let valorNumerico = parseInt(valor);
+                        if (['J', 'Q', 'K'].includes(valor)) {
+                            valorNumerico = 10;
+                        } else if (valor === 'A') {
+                            valorNumerico = 11; // El As vale 11 inicialmente
+                        }
+                        
+                        let paloNombre = '';
+                        if (palo === '♥') paloNombre = 'corazon';
+                        else if (palo === '♦') paloNombre = 'diamante';
+                        else if (palo === '♠') paloNombre = 'espada';
+                        else if (palo === '♣') paloNombre = 'trebol';
+
+                        mazo.push({
+                            valor: valor,
+                            palo: palo,
+                            valorNumerico: valorNumerico,
+                            paloNombre: paloNombre
+                        });
+                    }
+                }
+            }
+
+            /**
+             * Mezcla el mazo (Algoritmo Fisher-Yates)
+             */
+            function mezclarMazo() {
+                for (let i = mazo.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [mazo[i], mazo[j]] = [mazo[j], mazo[i]];
+                }
+            }
+
+            /**
+             * Saca una carta del mazo
+             */
+            function robarCarta() {
+                return mazo.pop();
+            }
+
+            /**
+             * Inicia una nueva partida
+             */
+            function iniciarJuego() {
+                juegoTerminado = false;
+                gameStatusEl.textContent = '¡Suerte!';
+                
+                // Habilitar botones
+                btnPedir.disabled = false;
+                btnQuedarse.disabled = false;
+
+                // Crear y mezclar mazo
+                crearMazo();
+                mezclarMazo();
+
+                // Repartir cartas iniciales
+                manoJugador = [robarCarta(), robarCarta()];
+                manoDealer = [robarCarta(), robarCarta()];
+
+                // Actualizar UI
+                actualizarUI();
+
+                // Revisar si hay Blackjack inmediato
+                if (calcularPuntaje(manoJugador) === 21) {
+                    gameStatusEl.textContent = "¡Blackjack! ¡Ganaste!";
+                    terminarJuego(true);
+                } else if (calcularPuntaje(manoDealer) === 21) {
+                    gameStatusEl.textContent = "¡El Dealer tiene Blackjack! Perdiste.";
+                    terminarJuego(false);
+                }
+            }
+            
+            /**
+             * Calcula el puntaje de una mano, manejando los Ases (1 u 11)
+             */
+            function calcularPuntaje(mano) {
+                let puntaje = 0;
+                let ases = 0;
+
+                for (const carta of mano) {
+                    puntaje += carta.valorNumerico;
+                    if (carta.valor === 'A') {
+                        ases++;
+                    }
+                }
+
+                // Si el puntaje es > 21 y hay Ases, cambiar su valor de 11 a 1
+                while (puntaje > 21 && ases > 0) {
+                    puntaje -= 10;
+                    ases--;
+                }
+                return puntaje;
+            }
+
+            // --- 3. FUNCIONES DE RENDERIZADO (UI) ---
+
+            /**
+             * Actualiza toda la interfaz de usuario (cartas y puntajes)
+             */
+            function actualizarUI() {
+                // Renderizar manos
+                renderizarMano(manoJugador, playerCardsEl, false);
+                renderizarMano(manoDealer, dealerCardsEl, !juegoTerminado);
+                
+                // Calcular y mostrar puntajes
+                const puntajeJugador = calcularPuntaje(manoJugador);
+                playerScoreEl.textContent = puntajeJugador;
+                
+                // El puntaje del dealer solo se muestra completo al final
+                if (juegoTerminado) {
+                    dealerScoreEl.textContent = calcularPuntaje(manoDealer);
+                } else {
+                    // Muestra solo el puntaje de la carta visible
+                    dealerScoreEl.textContent = manoDealer[1].valorNumerico; 
+                }
+            }
+
+            /**
+             * Dibuja las cartas en la mesa
+             */
+            function renderizarMano(mano, elementoDOM, ocultarPrimera) {
+                elementoDOM.innerHTML = ''; // Limpiar mano anterior
+                
+                mano.forEach((carta, index) => {
+                    if (ocultarPrimera && index === 0) {
+                        // Mostrar el reverso de la primera carta del dealer
+                        elementoDOM.innerHTML += '<div class="card card-back"></div>';
+                    } else {
+                        // Mostrar la carta normal
+                        elementoDOM.innerHTML += `
+                            <div class="card ${carta.paloNombre}">
+                                <span class="valor-top">${carta.valor}</span>
+                                <span class="palo-icon">${carta.palo}</span>
+                                <span class="valor-bottom">${carta.valor}</span>
+                            </div>
+                        `;
+                    }
+                });
+            }
+
+            // --- 4. LÓGICA DE TURNOS ---
+
+            /**
+             * Acción del jugador al "Pedir" (Hit)
+             */
+            function pedirCarta() {
+                if (juegoTerminado) return;
+
+                manoJugador.push(robarCarta());
+                actualizarUI();
+
+                const puntajeJugador = calcularPuntaje(manoJugador);
+                if (puntajeJugador > 21) {
+                    gameStatusEl.textContent = "¡Te pasaste! (Bust)";
+                    terminarJuego(false);
+                }
+            }
+
+            /**
+             * Acción del jugador al "Quedarse" (Stand)
+             */
+            function quedarse() {
+                if (juegoTerminado) return;
+                
+                juegoTerminado = true; // El juego termina, el dealer revela
+                
+                // Iniciar turno del dealer
+                turnoDealer();
+            }
+
+            /**
+             * Lógica automática del turno del Dealer
+             */
+            function turnoDealer() {
+                // Revelar la carta oculta
+                actualizarUI();
+                
+                let puntajeDealer = calcularPuntaje(manoDealer);
+                
+                // El dealer pide cartas hasta tener 17 o más
+                while (puntajeDealer < 17) {
+                    manoDealer.push(robarCarta());
+                    puntajeDealer = calcularPuntaje(manoDealer);
+                }
+                
+                // Actualizar UI con la mano final del dealer
+                actualizarUI();
+
+                // Determinar el ganador
+                determinarGanador();
+            }
+            
+            /**
+             * Compara puntajes y declara un ganador
+             */
+            function determinarGanador() {
+                const puntajeJugador = calcularPuntaje(manoJugador);
+                const puntajeDealer = calcularPuntaje(manoDealer);
+
+                if (puntajeDealer > 21) {
+                    gameStatusEl.textContent = "¡El Dealer se pasó! ¡Ganaste!";
+                } else if (puntajeJugador > puntajeDealer) {
+                    gameStatusEl.textContent = "¡Ganaste!";
+                } else if (puntajeJugador < puntajeDealer) {
+                    gameStatusEl.textContent = "¡Perdiste!";
+                } else {
+                    gameStatusEl.textContent = "¡Empate! (Push)";
+                }
+                
+                // Deshabilitar botones al final
+                btnPedir.disabled = true;
+                btnQuedarse.disabled = true;
+            }
+
+            /**
+             * Rutina para finalizar el juego (por Bust o Blackjack)
+             */
+            function terminarJuego(jugadorGano) {
+                juegoTerminado = true;
+                btnPedir.disabled = true;
+                btnQuedarse.disabled = true;
+                
+                // Revelar la mano del dealer
+                actualizarUI();
+            }
+
+            // --- 5. EVENT LISTENERS ---
+
+            btnPedir.addEventListener('click', pedirCarta);
+            btnQuedarse.addEventListener('click', quedarse);
+            btnNuevo.addEventListener('click', iniciarJuego);
+
+            // --- 6. INICIAR EL JUEGO ---
+            iniciarJuego();
+        });
+    </script>
+</body>
+</html>
